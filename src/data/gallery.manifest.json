@@ -1,0 +1,16 @@
+{
+  "baseUrl": "https://gulimall-tlz.oss-cn-beijing.aliyuncs.com",
+  "prefix": "mychildpic",
+  "albums": {
+    "moments": [
+      "01-coffee-book.jpg",
+      "02-cat-window.jpg",
+      "03-autumn-path.jpg"
+    ],
+    "wander": [
+      "01-mountain-lake.jpg",
+      "02-coast-cliffs.jpg",
+      "03-evening-street.jpg"
+    ]
+  }
+}
