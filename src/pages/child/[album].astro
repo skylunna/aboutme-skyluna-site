@@ -12,12 +12,20 @@ interface Props {
 }
 const { album } = Astro.props;
 const photos = getPhotos(album.slug);
+const isPrivate = album.private === true;
 ---
 
-<BaseLayout title={`${album.title} | Photos`}>
+<BaseLayout title={`${album.title} | Photos`} noindex={isPrivate}>
   <header class="mb-10">
     <a href="/child" class="text-sm text-gray-400 hover:text-gray-600">&larr; Photos</a>
-    <h1 class="text-2xl font-semibold mt-4 mb-2">{album.title}</h1>
+    <div class="flex items-center gap-2.5 mt-4 mb-2">
+      <h1 class="text-2xl font-semibold">{album.title}</h1>
+      {isPrivate && (
+        <span class="text-[11px] uppercase tracking-wide text-gray-400 border border-gray-200 rounded-full px-2 py-0.5">
+          Private
+        </span>
+      )}
+    </div>
     {album.description && <p class="text-sm text-gray-500">{album.description}</p>}
     <p class="text-xs text-gray-400 mt-1">
       {photos.length} {photos.length === 1 ? 'photo' : 'photos'} · {album.date}
@@ -26,6 +34,30 @@ const photos = getPhotos(album.slug);
 
   {photos.length === 0 ? (
     <p class="text-sm text-gray-400 py-16 text-center">No photos in this album yet.</p>
+  ) : isPrivate ? (
+    <div id="gate" class="max-w-sm mx-auto mt-14 text-center" data-password={album.password ?? ''}>
+      <div class="w-12 h-12 mx-auto mb-4 flex items-center justify-center rounded-full bg-gray-100">
+        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+        </svg>
+      </div>
+      <p class="text-sm text-gray-500 mb-5">This album is private. Enter the password to view it.</p>
+      <form id="gate-form" class="flex gap-2">
+        <input
+          id="gate-input"
+          type="password"
+          placeholder="Password"
+          autocomplete="current-password"
+          class="flex-1 min-w-0 border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
+        />
+        <button type="submit" class="shrink-0 rounded-md bg-gray-900 text-white text-sm px-4 py-2 hover:bg-gray-700 transition-colors">
+          Unlock
+        </button>
+      </form>
+      <p id="gate-error" class="text-xs text-red-500 mt-3 hidden">Wrong password, try again.</p>
+    </div>
+    <div id="photo-grid" class="columns-1 sm:columns-2 lg:columns-3 gap-5 hidden"></div>
+    <script is:inline type="application/json" id="album-photos" set:html={JSON.stringify(photos)}></script>
   ) : (
     <div id="photo-grid" class="columns-1 sm:columns-2 lg:columns-3 gap-5">
       {photos.map((photo, index) => (
@@ -116,6 +148,17 @@ const photos = getPhotos(album.slug);
   </div>
 
   <script>
+    interface PrivatePhoto {
+      filename: string;
+      alt: string;
+      thumbnailUrl: string;
+      largeUrl: string;
+      downloadUrl: string;
+    }
+
+    const DOWNLOAD_ICON =
+      '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>';
+
     const grid = document.getElementById('photo-grid');
     const lightbox = document.getElementById('lightbox');
     const img = document.getElementById('lb-img') as HTMLImageElement | null;
@@ -126,12 +169,14 @@ const photos = getPhotos(album.slug);
     const nextBtn = document.getElementById('lb-next');
 
     if (grid && lightbox && img && counter && download) {
-      const buttons = Array.from(grid.querySelectorAll<HTMLButtonElement>('.photo-btn'));
+      const getButtons = () => Array.from(grid.querySelectorAll<HTMLButtonElement>('.photo-btn'));
       let current = 0;
       let lastFocused: HTMLElement | null = null;
 
       const render = () => {
+        const buttons = getButtons();
         const btn = buttons[current];
+        if (!btn) return;
         img.src = btn.dataset.large ?? '';
         img.alt = btn.dataset.alt ?? '';
         counter.textContent = `${current + 1} / ${buttons.length}`;
@@ -160,11 +205,18 @@ const photos = getPhotos(album.slug);
       };
 
       const step = (delta: number) => {
+        const buttons = getButtons();
+        if (buttons.length === 0) return;
         current = (current + delta + buttons.length) % buttons.length;
         render();
       };
 
-      buttons.forEach((btn, index) => btn.addEventListener('click', () => open(index)));
+      grid.addEventListener('click', (event) => {
+        const btn = (event.target as Element).closest<HTMLButtonElement>('.photo-btn');
+        if (!btn) return;
+        const index = getButtons().indexOf(btn);
+        if (index >= 0) open(index);
+      });
       closeBtn?.addEventListener('click', close);
       prevBtn?.addEventListener('click', () => step(-1));
       nextBtn?.addEventListener('click', () => step(1));
@@ -177,6 +229,63 @@ const photos = getPhotos(album.slug);
         else if (event.key === 'ArrowLeft') step(-1);
         else if (event.key === 'ArrowRight') step(1);
       });
+
+      const gate = document.getElementById('gate');
+      const gateForm = document.getElementById('gate-form') as HTMLFormElement | null;
+      const gateInput = document.getElementById('gate-input') as HTMLInputElement | null;
+      const gateError = document.getElementById('gate-error');
+      const photosPayload = document.getElementById('album-photos');
+
+      if (gate && gateForm && gateInput && photosPayload) {
+        const buildFigure = (photo: PrivatePhoto) => {
+          const figure = document.createElement('figure');
+          figure.className = 'relative group break-inside-avoid mb-5';
+
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'photo-btn block w-full cursor-zoom-in rounded-md overflow-hidden';
+          button.dataset.large = photo.largeUrl;
+          button.dataset.download = photo.downloadUrl;
+          button.dataset.name = photo.filename;
+          button.dataset.alt = photo.alt;
+          button.setAttribute('aria-label', `View ${photo.alt} full size`);
+
+          const image = document.createElement('img');
+          image.src = photo.thumbnailUrl;
+          image.alt = photo.alt;
+          image.loading = 'lazy';
+          image.className = 'w-full h-auto';
+          button.appendChild(image);
+          figure.appendChild(button);
+
+          const link = document.createElement('a');
+          link.href = photo.downloadUrl;
+          link.className =
+            'absolute bottom-2 right-2 hidden sm:flex w-8 h-8 items-center justify-center rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/65';
+          link.title = 'Download original';
+          link.setAttribute('aria-label', `Download ${photo.filename}`);
+          link.innerHTML = DOWNLOAD_ICON;
+          figure.appendChild(link);
+
+          return figure;
+        };
+
+        gateForm.addEventListener('submit', (event) => {
+          event.preventDefault();
+          if (gateInput.value !== (gate.dataset.password ?? '')) {
+            gateError?.classList.remove('hidden');
+            gateInput.select();
+            return;
+          }
+          const photos = JSON.parse(photosPayload.textContent ?? '[]') as PrivatePhoto[];
+          const fragment = document.createDocumentFragment();
+          for (const photo of photos) fragment.appendChild(buildFigure(photo));
+          grid.appendChild(fragment);
+          gateError?.classList.add('hidden');
+          gate.classList.add('hidden');
+          grid.classList.remove('hidden');
+        });
+      }
     }
   </script>
 </BaseLayout>

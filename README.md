@@ -69,3 +69,15 @@ Thumbnails and lightbox images are resized and WebP-encoded on the fly through O
 Uploads made through `gallery:upload` tag each object with `Content-Disposition: attachment`, so download links save the original file with its proper filename (anonymous visitors cannot override response headers via URL on a public-read bucket). Photos uploaded manually through the console open inline instead of downloading.
 
 The `wander/` and `moments/` folders currently in the bucket contain a few sample photos — delete them in the console (then `npm run gallery:sync`) once you upload your own.
+
+### Private albums
+
+An album registered with `private: true` in `src/data/gallery.ts` is hidden from the `/child` index and protected by a client-side password gate:
+
+```ts
+{ slug: 'private', title: 'Private', date: '2026', private: true, password: 'your-password' }
+```
+
+The page also carries `<meta name="robots" content="noindex, nofollow">` so search engines skip it. Upload to it like any other album (`npm run gallery:upload -- ./my-photos private`).
+
+**This is a "keep honest people out" gate, not real security.** The password is visible in the page source and this public repo, photo filenames appear in the committed manifest, and OSS object URLs are guessable by anyone who knows the bucket. Do not use it for sensitive photos. Change the default `changeme` password. For real access control, put the bucket behind a serverless function that issues signed, expiring URLs after an auth check.

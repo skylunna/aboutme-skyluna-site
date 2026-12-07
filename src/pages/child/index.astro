@@ -12,7 +12,7 @@ import { albums, getCover, getPhotos } from '../../data/gallery';
   </header>
 
   <section class="grid grid-cols-1 sm:grid-cols-2 gap-8">
-    {albums.map((album) => {
+    {albums.filter((album) => !album.private).map((album) => {
       const photos = getPhotos(album.slug);
       const cover = getCover(album);
       return (

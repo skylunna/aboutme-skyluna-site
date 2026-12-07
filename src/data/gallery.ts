@@ -6,6 +6,8 @@ export interface Album {
   title: string;
   description?: string;
   date?: string;
+  private?: boolean;
+  password?: string;
 }
 
 export const albums: Album[] = [
@@ -20,6 +22,14 @@ export const albums: Album[] = [
     title: 'Moments',
     description: 'Small scenes from ordinary days.',
     date: '2026',
+  },
+  {
+    slug: 'private',
+    title: 'Private',
+    description: 'Only for family.',
+    date: '2026',
+    private: true,
+    password: 'changeme',
   },
 ];
 
