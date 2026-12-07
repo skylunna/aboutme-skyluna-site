@@ -36,7 +36,7 @@ Photos are stored in Alibaba Cloud OSS and referenced by URL — the site stays 
    - **Region**: nearest to your visitors, e.g. `oss-cn-beijing`
    - **Access**: Public read (公共读) — photos are served as plain URLs
    - Optional: bind a custom domain / CDN and set it as `OSS_PUBLIC_BASE_URL`
-2. Create a RAM user AccessKey with least-privilege permissions for this bucket:
+2. Create a RAM user AccessKey with least-privilege permissions for this bucket (the `gallery/*` path must match your `OSS_PREFIX`):
 
    ```json
    {

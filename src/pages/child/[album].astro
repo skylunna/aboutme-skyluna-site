@@ -1,5 +1,5 @@
 ---
-// src/pages/gallery/[album].astro
+// src/pages/child/[album].astro
 import type { GetStaticPaths } from 'astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { albums, getPhotos, type Album } from '../../data/gallery';
@@ -16,7 +16,7 @@ const photos = getPhotos(album.slug);
 
 <BaseLayout title={`${album.title} | Photos`}>
   <header class="mb-10">
-    <a href="/gallery" class="text-sm text-gray-400 hover:text-gray-600">&larr; Photos</a>
+    <a href="/child" class="text-sm text-gray-400 hover:text-gray-600">&larr; Photos</a>
     <h1 class="text-2xl font-semibold mt-4 mb-2">{album.title}</h1>
     {album.description && <p class="text-sm text-gray-500">{album.description}</p>}
     <p class="text-xs text-gray-400 mt-1">
