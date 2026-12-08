@@ -242,6 +242,21 @@ const encryptedPhotos =
       lightbox.addEventListener('click', (event) => {
         if (event.target === lightbox) close();
       });
+
+      let touchX = 0;
+      let touchY = 0;
+      lightbox.addEventListener('touchstart', (event) => {
+        const touch = event.changedTouches[0];
+        touchX = touch.clientX;
+        touchY = touch.clientY;
+      });
+      lightbox.addEventListener('touchend', (event) => {
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - touchX;
+        const dy = touch.clientY - touchY;
+        if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+        step(dx < 0 ? 1 : -1);
+      });
       document.addEventListener('keydown', (event) => {
         if (lightbox.classList.contains('hidden')) return;
         if (event.key === 'Escape') close();
