@@ -29,7 +29,7 @@ export const albums: Album[] = [
     description: 'Only for family.',
     date: '2026',
     private: true,
-    password: 'changeme',
+    password: 'dawn-mist-742641',
   },
 ];
 

@@ -80,4 +80,6 @@ An album registered with `private: true` in `src/data/gallery.ts` is hidden from
 
 The page also carries `<meta name="robots" content="noindex, nofollow">` so search engines skip it. Upload to it like any other album (`npm run gallery:upload -- ./my-photos private`).
 
-**This is a "keep honest people out" gate, not real security.** The password is visible in the page source and this public repo, photo filenames appear in the committed manifest, and OSS object URLs are guessable by anyone who knows the bucket. Do not use it for sensitive photos. Change the default `changeme` password. For real access control, put the bucket behind a serverless function that issues signed, expiring URLs after an auth check.
+The photo list itself is encrypted at build time with a key derived from the album password (PBKDF2 + AES-256-GCM): the page source only contains ciphertext, and photos are decrypted in the browser after the correct password is entered. A wrong password simply fails to decrypt.
+
+**Still a "keep honest people out" gate, not real security.** The password lives in this public repo, photo filenames appear in the committed manifest, and object URLs are publicly readable for anyone who knows them. Do not use it for truly sensitive photos. For real access control, put the bucket behind a serverless function that issues signed, expiring URLs after an auth check.
